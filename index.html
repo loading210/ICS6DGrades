@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grade Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2128;
+    --border: #2a2d35;
+    --accent: #c8f060;
+    --accent2: #60d4f0;
+    --accent3: #f060a8;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --warn: #f0b060;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 22px 40px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  header span { color: var(--muted); font-size: 0.75rem; }
+
+  .grade-bar-container {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .grade-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    color: var(--accent);
+    min-width: 120px;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  .grade-letter {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent2);
+    min-width: 36px;
+    transition: color 0.3s;
+  }
+  .bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px 0;
+    display: grid;
+    gap: 18px;
+  }
+
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .final-section { border-color: var(--accent); }
+  .ec-section .section-header { background: #1a1418; }
+  .ec-section .section-title { color: var(--accent3) !important; }
+  .ec-section .weight-badge { color: var(--accent3) !important; }
+  .final-section .section-header { background: #1a1f14; }
+  .final-section .section-title { color: var(--accent) !important; }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .section-header:hover { background: #252830; }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .weight-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 400;
+    background: var(--border);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .section-score { font-size: 0.8rem; color: var(--accent2); font-weight: 500; white-space: nowrap; }
+  .chevron { color: var(--muted); font-size: 0.7rem; transition: transform 0.2s; }
+  .chevron.open { transform: rotate(90deg); }
+
+  .section-body { padding: 16px 20px; display: none; flex-direction: column; gap: 9px; }
+  .section-body.open { display: flex; }
+
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+  .row-label { font-size: 0.74rem; color: var(--muted); }
+  .drop-note { color: var(--warn); font-size: 0.64rem; margin-left: 6px; }
+
+  .sig { display: flex; align-items: center; gap: 5px; font-size: 0.75rem; color: var(--muted); }
+  .sig input[type="number"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 6px 8px;
+    border-radius: 6px;
+    outline: none;
+    text-align: right;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+    width: 64px;
+  }
+  .sig input.w-narrow { width: 52px; }
+  .sig input[type="number"]::-webkit-inner-spin-button,
+  .sig input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .sig input[type="number"]:focus { border-color: var(--accent); }
+  .sig .slash { color: var(--border); font-size: 1rem; }
+  .sig .denom { color: var(--muted); }
+  .sig .pct-pill { min-width: 44px; text-align: right; color: var(--accent2); font-size: 0.7rem; }
+
+  .agg-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .agg-label { font-size: 0.74rem; color: var(--muted); }
+  .agg-label small { display: block; font-size: 0.64rem; color: #444; margin-top: 2px; }
+
+  .pfbtn { background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.8rem; padding: 5px 12px; border-radius: 5px; cursor: pointer; transition: all .15s; }
+  .pfbtn.on-pass { background: #1a2f1a; border-color: var(--accent); color: var(--accent); }
+  .pfbtn.on-fail { background: #2f1a1a; border-color: var(--accent3); color: var(--accent3); }
+
+  .checkbox-row { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--muted); cursor: pointer; }
+  input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+
+  .hint {
+    font-size: 0.68rem; color: var(--muted);
+    margin-top: 4px; padding: 8px 12px;
+    background: var(--bg); border-radius: 6px;
+    border-left: 2px solid var(--accent);
+  }
+
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .breakdown-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .bi-label { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .bi-value { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--accent2); }
+  .bi-sub { font-size: 0.62rem; color: var(--muted); margin-top: 2px; }
+
+  @media (max-width: 600px) {
+    header { padding: 16px; }
+    .grade-bar-container { padding: 14px 16px; flex-wrap: wrap; }
+    main { padding: 14px 10px 0; }
+    .grade-display { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Grade Calculator</h1>
+  <span>10-week course · 3 midterms · optional final</span>
+</header>
+
+<div class="grade-bar-container">
+  <div class="grade-display" id="totalDisplay">0.00%</div>
+  <div class="grade-letter" id="letterDisplay">–</div>
+  <div class="bar-wrap"><div class="bar-fill" id="barFill"></div></div>
+</div>
+
+<main id="main"></main>
+
+<script>
+// ─── Course structure ─────────────────────────────────────────────────────────
+const RQ_MAX_PTS  = [6, 5, 5, 5, 5, 6, 6, 6, 6];
+const THE_MAX_PTS = [18, 20, 15, 20, 19, 20, 20, 20, 18];
+const ZY_MAX_PTS  = [70, 25, 54, 42, 48, 54, 57, 63, 58];
+const MID_MAX     = [30, 26, 30];
+
+// ─── State ────────────────────────────────────────────────────────────────────
+const S = {
+  lcc_pct:   null,
+  ica:       Array(9).fill(null),
+  zy:        ZY_MAX_PTS.map(m => ({s: null, m})),
+  rq:        RQ_MAX_PTS.map(m => ({s: null, m})),
+  hw:        Array(9).fill(null),
+  the:       THE_MAX_PTS.map(m => ({s: null, m})),
+  mid:       Array(3).fill(null),
+  fb_mid:    false,
+  fb_fin:    false,
+  ec:        Array(9).fill(null),
+  takeFinal: false,
+  finalScore: null,
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const avg = arr => { const v = arr.filter(x => x !== null && !isNaN(x)); return v.length ? v.reduce((a,b) => a+b, 0) / v.length : null; };
+const avgDrop = arr => {
+  const v = arr.filter(x => x !== null && !isNaN(x)).sort((a,b) => a-b);
+  if (!v.length) return null;
+  const kept = v.length > 1 ? v.slice(1) : v;
+  return kept.slice(0, Math.min(kept.length, 8)).reduce((a,b) => a+b, 0) / Math.min(kept.length, 8);
+};
+const rawPct = (s, m) => (s !== null && m) ? s/m*100 : null;
+const objPct = o => rawPct(o.s, o.m);
+const fmtPct = v => v !== null ? v.toFixed(1)+'%' : '–';
+const setSc  = (id, v) => { const e = document.getElementById('score_'+id); if (e) e.textContent = v; };
+
+// ─── Build UI ─────────────────────────────────────────────────────────────────
+function buildUI() {
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  main.appendChild(mkLCC());
+  main.appendChild(mkICA());
+  main.appendChild(mkZyBook());
+  main.appendChild(mkRQ());
+  main.appendChild(mkHW());
+  main.appendChild(mkTHE());
+  main.appendChild(mkMidterms());
+  main.appendChild(mkFeedback());
+  main.appendChild(mkEC());
+  main.appendChild(mkFinal());
+  main.appendChild(mkBreakdown());
+  recalc();
+}
+
+function secWrap(id, title, wLabel, body, extraClass='') {
+  const d = document.createElement('div');
+  d.className = 'section ' + extraClass;
+  d.innerHTML = `
+    <div class="section-header" onclick="toggleSec('${id}')">
+      <span class="section-title">${title} <span class="weight-badge">${wLabel}</span></span>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="section-score" id="score_${id}">–</span>
+        <span class="chevron" id="chev_${id}">▶</span>
+      </div>
+    </div>
+    <div class="section-body" id="body_${id}">${body}</div>`;
+  return d;
+}
+
+function mkPFRows(key, labelFn, n, dropNote) {
+  return Array.from({length: n}, (_, i) => {
+    const note = (dropNote && i === 0) ? `<span class="drop-note">8 of 9 counted</span>` : '';
+    return `<div class="row">
+      <div class="row-label">${labelFn(i)}${note}</div>
+      <div style="display:flex;gap:4px">
+        <button class="pfbtn" id="${key}_${i}_1" onclick="setPF('${key}',${i},1)">✓</button>
+        <button class="pfbtn" id="${key}_${i}_0" onclick="setPF('${key}',${i},0)">✗</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function mkLCC() {
+  const body = `
+    <div class="agg-row">
+      <div class="agg-label">
+        Overall LCC Score
+        <small>Enter your total LCC % from your gradebook</small>
+      </div>
+      <div class="sig">
+        <input type="number" id="lcc_pct" min="0" max="100" step="0.1" placeholder="–"
+          oninput="S.lcc_pct=this.value===''?null:Math.min(100,Math.max(0,parseFloat(this.value)));recalc()">
+        <span class="denom">%</span>
+      </div>
+    </div>`;
+  return secWrap('lcc', 'Lecture Comprehension Checks', '4%', body);
+}
+
+function mkICA() {
+  return secWrap('ica', 'In-Class Activities', '4%', mkPFRows('ica', i => `Week ${i+1}`, 9, false));
+}
+
+function mkZyBook() {
+  const rows = Array.from({length: 9}, (_, i) => `
+    <div class="row">
+      <div class="row-label">Week ${i+1}</div>
+      <div class="sig">
+        <input type="number" id="zy_s_${i}" min="0" max="${ZY_MAX_PTS[i]}" step="0.5" placeholder="–"
+          oninput="setObjScore('zy',${i},this.value,${ZY_MAX_PTS[i]})">
+        <span class="denom">/ ${ZY_MAX_PTS[i]}</span>
+        <span class="pct-pill" id="zy_pct_${i}"></span>
+      </div>
+    </div>`).join('');
+  return secWrap('zybook', 'zyBook', '4%', rows);
+}
+
+function mkRQ() {
+  const rows = Array.from({length: 9}, (_, i) => `
+    <div class="row">
+      <div class="row-label">Quiz ${i+1}</div>
+      <div class="sig">
+        <input type="number" id="rq_s_${i}" min="0" max="${RQ_MAX_PTS[i]}" step="0.5" placeholder="–"
+          oninput="setObjScore('rq',${i},this.value,${RQ_MAX_PTS[i]})">
+        <span class="denom">/ ${RQ_MAX_PTS[i]}</span>
+        <span class="pct-pill" id="rq_pct_${i}"></span>
+      </div>
+    </div>`).join('');
+  return secWrap('rq', 'Reading Quizzes', '4%', rows);
+}
+
+function mkHW() {
+  return secWrap('hw', 'Homework', '4%', mkPFRows('hw', i => `HW ${i+1}`, 9, true));
+}
+
+function mkTHE() {
+  const rows = Array.from({length: 9}, (_, i) => {
+    const mx = THE_MAX_PTS[i];
+    const note = i === 0 ? `<span class="drop-note">8 of 9 counted</span>` : '';
+    return `<div class="row">
+      <div class="row-label">THX ${i+1}${note}</div>
+      <div class="sig">
+        <input type="number" id="the_s_${i}" min="0" max="${mx}" step="0.5" placeholder="–"
+          oninput="setObjScore('the',${i},this.value,${mx})">
+        <span class="denom">/ ${mx}</span>
+        <span class="pct-pill" id="the_pct_${i}"></span>
+      </div>
+    </div>`;
+  }).join('');
+  return secWrap('the', 'Take-Home Exams', '4%', rows);
+}
+
+function mkMidterms() {
+  const rows = MID_MAX.map((mx, i) => `
+    <div class="row">
+      <div class="row-label">Midterm ${i+1} <span style="color:var(--muted);font-size:0.64rem">/ 25% each</span></div>
+      <div class="sig">
+        <input type="number" id="mid_${i}" min="0" max="${mx}" step="0.5" placeholder="–"
+          oninput="setMid(${i},this.value,${mx})">
+        <span class="denom">/ ${mx}</span>
+        <span class="pct-pill" id="mid_pct_${i}"></span>
+      </div>
+    </div>`).join('');
+  return secWrap('mid', 'Midterm Exams', '75%', rows);
+}
+
+function mkFeedback() {
+  return secWrap('feedback', 'Course Feedback', '0.5% each', `
+    <label class="checkbox-row">
+      <input type="checkbox" onchange="S.fb_mid=this.checked;recalc()">
+      Midterm Course Feedback <span style="color:var(--accent);margin-left:6px">+0.5%</span>
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" onchange="S.fb_fin=this.checked;recalc()">
+      Final Course Evaluation <span style="color:var(--accent);margin-left:6px">+0.5%</span>
+    </label>`);
+}
+
+function mkEC() {
+  return secWrap('ec', 'In-Class Participation (Extra Credit)', '+2% EC',
+    mkPFRows('ec', i => `Week ${i+1}`, 9, false), 'ec-section');
+}
+
+function mkFinal() {
+  const d = document.createElement('div');
+  d.className = 'section final-section';
+  d.innerHTML = `
+    <div class="section-header" onclick="toggleSec('final')">
+      <span class="section-title">Optional Final Exam <span class="weight-badge" style="color:var(--accent)">replaces midterm avg if better</span></span>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="section-score" id="score_final">–</span>
+        <span class="chevron" id="chev_final">▶</span>
+      </div>
+    </div>
+    <div class="section-body" id="body_final">
+      <label class="checkbox-row">
+        <input type="checkbox" onchange="S.takeFinal=this.checked;document.getElementById('final_wrap').style.display=this.checked?'flex':'none';recalc()">
+        I'm taking the final exam
+      </label>
+      <div id="final_wrap" style="display:none;flex-direction:column;gap:8px;margin-top:6px">
+        <div class="row">
+          <div class="row-label">Final Score</div>
+          <div class="sig">
+            <input type="number" id="final_inp" min="0" max="100" step="0.5" placeholder="–"
+              oninput="S.finalScore=this.value===''?null:Math.min(100,Math.max(0,parseFloat(this.value)));recalc()">
+            <span class="denom">%</span>
+          </div>
+        </div>
+        <div class="hint" id="final_hint">Enter your midterm scores to see the impact.</div>
+      </div>
+    </div>`;
+  return d;
+}
+
+function mkBreakdown() {
+  const d = document.createElement('div');
+  d.className = 'section';
+  d.innerHTML = `
+    <div class="section-header" style="cursor:default">
+      <span class="section-title" style="font-size:0.72rem;text-transform:none;letter-spacing:0">Score Breakdown</span>
+    </div>
+    <div class="breakdown-grid" id="breakdown-grid"></div>`;
+  return d;
+}
+
+// ─── Event handlers ───────────────────────────────────────────────────────────
+function toggleSec(id) {
+  document.getElementById('body_'+id).classList.toggle('open');
+  document.getElementById('chev_'+id).classList.toggle('open');
+}
+
+function setPF(key, i, val) {
+  S[key][i] = val;
+  document.getElementById(`${key}_${i}_1`).className = 'pfbtn' + (val === 1 ? ' on-pass' : '');
+  document.getElementById(`${key}_${i}_0`).className = 'pfbtn' + (val === 0 ? ' on-fail' : '');
+  recalc();
+}
+
+function setObjScore(key, i, sVal, mVal) {
+  const s = sVal === '' ? null : parseFloat(sVal);
+  const m = typeof mVal === 'number' ? mVal : (mVal === '' ? null : parseFloat(mVal));
+  S[key][i] = { s: s !== null && m !== null ? Math.min(m, Math.max(0, s)) : s, m };
+  const el = document.getElementById(`${key}_pct_${i}`);
+  if (el) el.textContent = (s !== null && m) ? (Math.min(m, Math.max(0, s)) / m * 100).toFixed(0) + '%' : '';
+  recalc();
+}
+
+function setMid(i, val, max) {
+  S.mid[i] = val === '' ? null : Math.min(max, Math.max(0, parseFloat(val)));
+  const el = document.getElementById(`mid_pct_${i}`);
+  if (el) el.textContent = S.mid[i] !== null ? (S.mid[i] / max * 100).toFixed(1) + '%' : '';
+  recalc();
+}
+
+// ─── Recalculate ──────────────────────────────────────────────────────────────
+function recalc() {
+  let total = 0;
+  const bd = [];
+
+  function contrib(key, label, weight, pctVal) {
+    const earned = pctVal !== null ? pctVal / 100 * weight : 0;
+    total += earned;
+    setSc(key, fmtPct(pctVal));
+    bd.push({ label, value: fmtPct(pctVal), sub: `${earned.toFixed(2)} / ${weight} pts` });
+  }
+
+  contrib('lcc',    'LCC',               4, S.lcc_pct);
+  contrib('ica',    'In-Class Activities',4, avg(S.ica.map(v => v === null ? null : v * 100)));
+  contrib('zybook', 'zyBook',             4, avg(S.zy.map(objPct)));
+  contrib('rq',     'Reading Quizzes',    4, avg(S.rq.map(objPct)));
+  contrib('hw',     'Homework',           4, avgDrop(S.hw.map(v => v === null ? null : v * 100)));
+  contrib('the',    'Take-Home Exams',    4, avgDrop(S.the.map(objPct)));
+
+  // Midterms
+  {
+    const midPcts = S.mid.map((v, i) => rawPct(v, MID_MAX[i]));
+    const midAvg  = avg(midPcts);
+    let usedAvg   = midAvg;
+    if (S.takeFinal && S.finalScore !== null) {
+      if (midAvg === null || S.finalScore > midAvg) usedAvg = S.finalScore;
+    }
+    const earned = usedAvg !== null ? usedAvg / 100 * 75 : 0;
+    total += earned;
+    setSc('mid', fmtPct(usedAvg));
+    bd.push({ label: 'Midterm Exams', value: fmtPct(usedAvg), sub: `${earned.toFixed(2)} / 75 pts` });
+    updateFinalHint(midAvg, usedAvg);
+  }
+
+  // Feedback
+  {
+    const earned = (S.fb_mid ? 0.5 : 0) + (S.fb_fin ? 0.5 : 0);
+    total += earned;
+    setSc('feedback', `+${earned.toFixed(1)}%`);
+    bd.push({ label: 'Feedback', value: `+${earned.toFixed(1)}%`, sub: `${earned.toFixed(2)} / 1 pt` });
+  }
+
+  // Extra Credit
+  {
+    const a      = avg(S.ec.map(v => v === null ? null : v * 100));
+    const earned = a !== null ? a / 100 * 2 : 0;
+    total += earned;
+    setSc('ec', a !== null ? `+${a.toFixed(1)}%` : '–');
+    bd.push({ label: 'Extra Credit', value: a !== null ? `+${a.toFixed(1)}%` : '–', sub: `+${earned.toFixed(2)} pts` });
+  }
+
+  // Display
+  document.getElementById('totalDisplay').textContent = total.toFixed(2) + '%';
+  document.getElementById('barFill').style.width = Math.min(total, 100) + '%';
+  const letter = getLetter(total);
+  document.getElementById('letterDisplay').textContent = letter;
+  const color = total >= 90 ? 'var(--accent)' : total >= 80 ? 'var(--accent2)' : total >= 70 ? 'var(--warn)' : 'var(--accent3)';
+  document.getElementById('totalDisplay').style.color = color;
+  document.getElementById('letterDisplay').style.color = color;
+
+  const grid = document.getElementById('breakdown-grid');
+  if (grid) grid.innerHTML = bd.map(b => `
+    <div class="breakdown-item">
+      <div class="bi-label">${b.label}</div>
+      <div class="bi-value">${b.value}</div>
+      <div class="bi-sub">${b.sub}</div>
+    </div>`).join('');
+}
+
+function updateFinalHint(midAvg, usedAvg) {
+  const hint    = document.getElementById('final_hint');
+  const scoreEl = document.getElementById('score_final');
+  if (!hint) return;
+  if (!S.takeFinal) { if (scoreEl) scoreEl.textContent = '–'; return; }
+  if (midAvg === null) {
+    hint.textContent = 'Enter your midterm scores to see the impact.';
+    if (scoreEl) scoreEl.textContent = '–';
+    return;
+  }
+  if (S.finalScore === null) {
+    hint.textContent = `Midterm avg: ${midAvg.toFixed(1)}%. Score above this to replace it.`;
+    if (scoreEl) scoreEl.textContent = '–';
+    return;
+  }
+  if (S.finalScore > midAvg) {
+    hint.textContent = `✓ Final (${S.finalScore}%) > midterm avg (${midAvg.toFixed(1)}%) — replaces midterms. You gain +${((S.finalScore - midAvg) / 100 * 75).toFixed(2)} pts.`;
+    hint.style.borderLeftColor = 'var(--accent)';
+    if (scoreEl) scoreEl.textContent = `↑ ${S.finalScore.toFixed(1)}%`;
+  } else {
+    hint.textContent = `Final (${S.finalScore}%) ≤ midterm avg (${midAvg.toFixed(1)}%) — midterm average kept. No change.`;
+    hint.style.borderLeftColor = 'var(--accent3)';
+    if (scoreEl) scoreEl.textContent = `${S.finalScore.toFixed(1)}%`;
+  }
+}
+
+function getLetter(p) {
+  if (p >= 93) return 'A';  if (p >= 90) return 'A-';
+  if (p >= 87) return 'B+'; if (p >= 83) return 'B';  if (p >= 80) return 'B-';
+  if (p >= 77) return 'C+'; if (p >= 73) return 'C';  if (p >= 70) return 'C-';
+  if (p >= 67) return 'D+'; if (p >= 63) return 'D';  if (p >= 60) return 'D-';
+  return 'F';
+}
+
+buildUI();
+</script>
+</body>
+</html>
